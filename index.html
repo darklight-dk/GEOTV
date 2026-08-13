@@ -196,6 +196,10 @@ nav.tabs button.focused{ background:var(--bg-elevated-2); }
 .player-bar .title{ font-family:var(--font-display); font-size:17px; font-weight:600; }
 .player-bar .sub{ font-size:11.5px; color:var(--text-dim); }
 .player-status{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px; color:var(--text-muted); font-family:var(--font-display); font-size:14px; pointer-events:none; }
+.audio-repair-banner{ position:absolute; top:90px; left:50%; transform:translateX(-50%); z-index:6; display:flex; align-items:center; gap:12px; background:var(--bg-elevated); border:1px solid rgba(255,255,255,0.08); padding:12px 16px; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.4); font-size:13px; max-width:min(560px, 90vw); }
+.audio-repair-banner .btn, .audio-repair-banner .btn.secondary{ padding:8px 14px; font-size:12.5px; white-space:nowrap; }
+#wasm-progress-wrap{ display:flex; flex-direction:column; align-items:center; gap:8px; }
+#wasm-progress-wrap .progress-bar{ width:220px; }
 .spinner{ width:34px; height:34px; border-radius:50%; border:3px solid rgba(255,255,255,0.15); border-top-color:var(--accent-live); animation:spin 0.9s linear infinite;}
 @keyframes spin{ to{ transform:rotate(360deg); } }
 
@@ -627,6 +631,11 @@ body.gate-mode #save-playlist-btn{ width:100%; padding:13px; font-size:14.5px; }
   </div>
   <div class="player-click-zone" id="player-click-zone"></div>
   <div class="player-status" id="player-status"><div class="spinner"></div><div>Conectando con la señal…</div></div>
+  <div class="audio-repair-banner" id="audio-repair-banner" style="display:none">
+    <span>No se detecta audio. Puede ser un códec no compatible (AC-3/Dolby).</span>
+    <button class="btn" data-focusable id="audio-repair-btn">Reparar audio</button>
+    <button class="btn secondary" data-focusable id="audio-repair-dismiss">Ignorar</button>
+  </div>
   <div class="buffer-dot" id="buffer-dot"><div class="spinner"></div></div>
   <video id="player-video" playsinline></video>
 
@@ -1497,6 +1506,7 @@ function playStream(item, subtitle, isLiveContent){
   overlay.classList.remove('controls-hidden');
   document.getElementById('buffer-dot').classList.remove('show');
   status.style.display='flex'; status.innerHTML = '<div class="spinner"></div><div>Conectando con la señal…</div>';
+  document.getElementById('audio-repair-banner').style.display = 'none';
   closePopover();
   ['btn-audio','btn-cc','btn-quality'].forEach(id=>{ const el=document.getElementById(id); el.classList.add('disabled'); el.classList.remove('set'); });
   applyPlaybackFormat(video);
@@ -1579,6 +1589,9 @@ function playStream(item, subtitle, isLiveContent){
       video.appendChild(track);
     });
     video.src = url; video.play().catch(()=>{});
+    window.__currentPlayItem = item;
+    document.getElementById('audio-repair-banner').style.display = 'none';
+    scheduleSilenceCheck(item);
     // Las pistas de subtítulos nativas se pueblan de forma asíncrona; se
     // refrescan los botones y se aplica el idioma preferido cuando aparecen.
     // Nota: NO forzamos el idioma preferido aquí (video.audioTracks para
@@ -1606,6 +1619,109 @@ function playStream(item, subtitle, isLiveContent){
     if(video.audioTracks) video.audioTracks.onaddtrack = ensureAudioEnabled;
   }
 }
+/* ---------------- Reparación de audio en el navegador (WASM) ----------------
+   Para códecs de audio que el navegador no puede decodificar de forma nativa
+   (AC-3 / E-AC-3, común en series/películas con doblaje o multi-idioma).
+   Usa ffmpeg.wasm -- la misma librería ffmpeg que usa VLC por dentro, pero
+   compilada a WebAssembly para correr DENTRO del navegador, sin servidor.
+   Solo aplica a reproducción directa (mp4/mkv/avi descargable), NO a TV en
+   vivo: no se puede "descargar y transcodificar" una señal que no termina.
+   Descarga el episodio completo antes de poder reproducirlo reparado (no es
+   progresivo), así que hay una espera inicial proporcional al tamaño del
+   archivo y a la CPU del dispositivo. */
+let ffmpegWasmInstance = null;
+async function getFFmpegWasm(onProgressText){
+  if(ffmpegWasmInstance) return ffmpegWasmInstance;
+  if(onProgressText) onProgressText('Cargando motor de audio (una sola vez)…');
+  const { FFmpeg } = await import('https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js');
+  const { toBlobURL } = await import('https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js');
+  const ffmpeg = new FFmpeg();
+  if(onProgressText) ffmpeg.on('log', ()=> onProgressText('Reparando audio…'));
+  // Usamos el core de un solo hilo (no "-mt") a propósito: la versión
+  // multi-hilo necesita headers COOP/COEP en el servidor que sirve la app,
+  // y GitHub Pages no permite configurarlos. Este es más lento pero
+  // funciona en cualquier hosting estático sin configuración extra.
+  const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd';
+  await ffmpeg.load({
+    coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
+    wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
+  });
+  ffmpegWasmInstance = ffmpeg;
+  return ffmpeg;
+}
+async function repairAudioWithWasm(item){
+  const video = document.getElementById('player-video');
+  const status = document.getElementById('player-status');
+  const wasPos = video.currentTime || 0;
+  const wasPlaying = !video.paused;
+  document.getElementById('audio-repair-banner').style.display = 'none';
+  status.style.display = 'flex';
+  status.innerHTML = '<div class="spinner"></div><div id="wasm-progress-wrap"><span id="wasm-progress-text">Descargando episodio para reparar audio…</span></div>';
+  const setProgress = (txt)=>{ const el=document.getElementById('wasm-progress-text'); if(el) el.textContent = txt; };
+  try{
+    const ffmpeg = await getFFmpegWasm(setProgress);
+    const { fetchFile } = await import('https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js');
+    const extMatch = item.url.match(/\.(\w+)(\?|$)/);
+    const inName = 'input.' + (extMatch ? extMatch[1] : 'mkv');
+    setProgress('Descargando episodio…');
+    await ffmpeg.writeFile(inName, await fetchFile(item.url));
+    setProgress('Transcodificando audio (video sin tocar)…');
+    // -c:v copy => el video se copia tal cual, sin recodificar (rápido, sin
+    // pérdida de calidad). -c:a aac => el audio (el que sea que traiga,
+    // típicamente AC-3/E-AC-3) se convierte a AAC, que sí soportan todos
+    // los navegadores.
+    await ffmpeg.exec(['-i', inName, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', 'output.mp4']);
+    const data = await ffmpeg.readFile('output.mp4');
+    const blob = new Blob([data.buffer], { type: 'video/mp4' });
+    const blobUrl = URL.createObjectURL(blob);
+    try{ await ffmpeg.deleteFile(inName); await ffmpeg.deleteFile('output.mp4'); }catch(e){}
+    video.src = blobUrl;
+    video.currentTime = wasPos;
+    if(wasPlaying) video.play().catch(()=>{});
+    status.style.display = 'none';
+    showToast('Audio reparado ✅');
+  }catch(err){
+    console.error('[wasm-audio-fix] Error reparando audio:', err);
+    status.innerHTML = '<div style="color:var(--danger)">No se pudo reparar el audio en el navegador ('+(err && err.message ? err.message : 'error desconocido')+'). Revisa la consola para más detalle.</div>';
+  }
+}
+document.getElementById('audio-repair-btn').addEventListener('click', ()=>{
+  if(window.__currentPlayItem) repairAudioWithWasm(window.__currentPlayItem);
+});
+document.getElementById('audio-repair-dismiss').addEventListener('click', ()=>{
+  document.getElementById('audio-repair-banner').style.display = 'none';
+});
+/* Heurística de detección de silencio: usa Web Audio API para "escuchar"
+   unos segundos después de iniciar la reproducción. Si no hay señal de
+   audio real (todo cerca del punto medio de la onda = silencio digital),
+   asumimos códec no compatible y ofrecemos el botón de reparar -- nunca
+   se dispara solo, siempre requiere que el usuario confirme. */
+function scheduleSilenceCheck(item){
+  const video = document.getElementById('player-video');
+  if(hlsInstance) return; // solo aplica a reproducción directa (VOD), no en vivo
+  setTimeout(()=>{
+    if(video.paused || video.ended || video.muted) return;
+    try{
+      const ctx = new (window.AudioContext||window.webkitAudioContext)();
+      const src = ctx.createMediaElementSource(video);
+      const analyser = ctx.createAnalyser();
+      src.connect(analyser); analyser.connect(ctx.destination);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      let maxSeen = 0, samples = 0;
+      const iv = setInterval(()=>{
+        analyser.getByteTimeDomainData(data);
+        for(let i=0;i<data.length;i++){ maxSeen = Math.max(maxSeen, Math.abs(data[i]-128)); }
+        samples++;
+        if(samples>=6){
+          clearInterval(iv);
+          try{ src.disconnect(); analyser.disconnect(); ctx.close(); }catch(e){}
+          if(maxSeen<2){ document.getElementById('audio-repair-banner').style.display = 'flex'; rebuildFocusables(); }
+        }
+      }, 250);
+    }catch(e){ console.warn('[silence-check] no se pudo analizar audio:', e.message); }
+  }, 2500);
+}
+
 function closePlayer(){
   const overlay = document.getElementById('player-overlay');
   const video = document.getElementById('player-video');

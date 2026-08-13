@@ -60,3 +60,56 @@ final).
 sirve con cualquier servidor estático (nginx, GitHub Pages, etc). El proxy sí
 necesita correr en un servidor con Node.js + ffmpeg (GitHub Pages no sirve
 para esto, solo para el `index.html` estático).
+
+## Desplegar en GitHub Pages
+
+`index.html` se puede publicar directo en GitHub Pages (gratis):
+
+1. Settings > Pages > Source: "Deploy from a branch" > rama `main`, carpeta `/ (root)`.
+2. GitHub te da una URL tipo `https://tu-usuario.github.io/geotv/`.
+
+El proxy de audio **no** va en Pages — hay que correrlo aparte (VPS, Render,
+Railway, Fly.io, etc.) con dos requisitos:
+
+- **HTTPS**: Pages sirve todo por `https://`, así que si el proxy responde
+  por `http://` el navegador bloquea la petición por contenido mixto. Casi
+  todos los servicios anteriores dan HTTPS automático con su propio dominio.
+- **CORS**: el proxy ya manda los headers necesarios (`app.use(cors())`) para
+  aceptar peticiones desde el dominio de Pages, que es distinto al del proxy.
+
+Una vez arriba, en la app: Ajustes > Reproducción > Proxy de audio, pon la
+URL `https://` de donde quedó el proxy.
+
+## Alternativa sin servidor: reparar audio con WASM (recomendado para uso personal)
+
+Para series/películas (VOD, archivos directos .mp4/.mkv/.avi) hay una
+segunda vía que **no necesita ningún servidor**: `index.html` incluye un
+"reparador de audio" que corre `ffmpeg` compilado a WebAssembly, directo en
+el navegador del usuario. Es exactamente lo mismo que hace VLC internamente
+(mismo motor, ffmpeg/libav), pero sin instalar nada.
+
+Cómo funciona:
+
+1. Unos segundos después de iniciar cualquier reproducción directa (no TV en
+   vivo), la app "escucha" con Web Audio API si realmente hay sonido.
+2. Si detecta silencio total, muestra un banner con el botón **Reparar
+   audio** (nunca se dispara solo, siempre pide confirmación).
+3. Al aceptar, descarga el episodio completo, lo transcodifica en el propio
+   navegador (video intacto con `-c:v copy`, audio a AAC con `-c:a aac`), y
+   reemplaza la reproducción por la versión ya reparada.
+
+Limitaciones a tener en cuenta:
+
+- **Solo VOD, no en vivo**: no se puede transcodificar una señal de TV en
+  vivo que no tiene fin. Para canales en vivo con audio no compatible, la
+  única opción es el proxy de servidor de la sección anterior.
+- **No es progresivo**: hay que esperar a que se descargue y procese el
+  episodio completo antes de que arranque reparado. El tiempo depende del
+  tamaño del archivo y la CPU del dispositivo.
+- Usa el core de un solo hilo de `ffmpeg.wasm` (no el `-mt` multi-hilo) a
+  propósito, porque el multi-hilo requiere headers `Cross-Origin-Opener-Policy`
+  / `Cross-Origin-Embedder-Policy` que GitHub Pages no permite configurar.
+  Es más lento, pero funciona sin configuración extra en cualquier hosting
+  estático.
+
+
