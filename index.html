@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+	<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -185,6 +185,12 @@ nav.tabs button.focused{ background:var(--bg-elevated-2); }
 .player-overlay{ position:fixed; inset:0; background:#000; z-index:200; display:none; flex-direction:column; }
 .player-overlay.active{ display:flex; }
 .player-overlay video{ flex:1; width:100%; height:100%; object-fit:contain; background:#000; }
+.player-overlay video::cue{ font-size:100%; background:rgba(0,0,0,0.55); color:#fff; }
+.player-overlay video.subs-grande::cue{ font-size:140%; }
+.player-overlay video.subs-pequeno::cue{ font-size:75%; }
+.player-overlay video.style-contorno::cue{ background:transparent; color:#fff; text-shadow:-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,1.5px 1.5px 0 #000; }
+.player-overlay video.style-amarillo::cue{ color:#FFD639; }
+.player-overlay.controls-hidden .player-popover{ opacity:0; pointer-events:none; }
 .player-bar{ position:absolute; top:0; left:0; right:0; padding:20px 36px; display:flex; align-items:center; gap:16px; background:linear-gradient(to bottom, rgba(0,0,0,0.85), transparent); z-index:2; }
 .player-bar .back{ font-family:var(--font-display); font-weight:600; font-size:14px; padding:9px 16px; border-radius:8px; background:rgba(255,255,255,0.08);}
 .player-bar .title{ font-family:var(--font-display); font-size:17px; font-weight:600; }
@@ -317,6 +323,86 @@ footer.hint-bar b{ color:var(--text-muted); }
 .buffer-dot{ position:absolute; inset:0; display:none; align-items:center; justify-content:center; z-index:2; pointer-events:none; }
 .buffer-dot.show{ display:flex; }
 .buffer-dot .spinner{ width:40px; height:40px; }
+
+/* ---- track pills: audio / subtitles / quality ---- */
+.track-pill{ display:flex; align-items:center; gap:5px; height:36px; padding:0 13px; border-radius:18px; background:rgba(255,255,255,0.09); font-family:var(--font-display); font-weight:700; font-size:11.5px; letter-spacing:0.8px; color:var(--text); flex-shrink:0; }
+.track-pill:hover, .track-pill.focused{ background:rgba(255,255,255,0.2); }
+.track-pill.set{ color:var(--accent-live); }
+.track-pill.disabled{ opacity:.4; }
+.track-pill svg{ width:15px; height:15px; fill:currentColor; flex-shrink:0; }
+
+.player-popover{ position:absolute; right:34px; bottom:78px; z-index:6; min-width:190px; max-width:260px; background:var(--bg-elevated); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:8px; box-shadow:0 16px 40px rgba(0,0,0,0.5); display:none; flex-direction:column; gap:2px; }
+.player-popover.show{ display:flex; }
+.player-popover .pop-title{ font-family:var(--font-display); font-weight:700; font-size:11px; letter-spacing:1px; color:var(--text-dim); text-transform:uppercase; padding:6px 9px 8px; }
+.pop-opt{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 9px; border-radius:8px; font-size:13.5px; color:var(--text); text-align:left; }
+.pop-opt .chk{ color:var(--accent-live); font-weight:700; opacity:0; }
+.pop-opt.active .chk{ opacity:1; }
+.pop-opt.focused{ background:var(--bg-elevated-2); }
+
+/* ---- toggle switch (used for Controles parentales, Subtítulos on/off) ---- */
+.toggle-switch{ display:inline-flex; align-items:center; width:46px; height:26px; border-radius:15px; background:var(--bg-elevated-2); padding:3px; }
+.toggle-switch .knob{ width:20px; height:20px; border-radius:50%; background:var(--text-dim); transition:transform .18s ease, background .18s ease; }
+.toggle-switch.on{ background:rgba(255,90,54,0.28); }
+.toggle-switch.on .knob{ background:var(--accent-live); transform:translateX(20px); }
+.toggle-switch.focused{ box-shadow:0 0 0 2px var(--accent-live); }
+.field-row{ display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:16px; }
+.field-row label{ font-size:12.5px; color:var(--text); font-weight:600; }
+.field-row .hint{ margin:2px 0 0; font-size:11.5px; }
+
+/* ================= NEW: gamepad connect/disconnect toast ================= */
+.gp-toast{
+  position:fixed; bottom:76px; left:50%; transform:translate(-50%,-4px); z-index:700;
+  background:var(--bg-elevated); color:var(--text); padding:11px 20px; border-radius:11px;
+  font-family:var(--font-display); font-weight:600; font-size:13px; letter-spacing:0.3px;
+  box-shadow:0 10px 28px rgba(0,0,0,.45); border:1px solid rgba(255,255,255,0.06);
+  opacity:0; pointer-events:none; transition:opacity .3s ease, transform .3s ease;
+}
+.gp-toast.show{ opacity:1; transform:translate(-50%,-10px); }
+
+/* ================= NEW: "sign-in" gate for first-run (no lists connected yet) ================= */
+.gate-hero{ display:none; }
+body.gate-mode{ overflow-y:auto; }
+body.gate-mode .topbar nav.tabs,
+body.gate-mode .topbar #btn-search-tab,
+body.gate-mode .topbar #btn-config-tab,
+body.gate-mode footer.hint-bar{ display:none; }
+body.gate-mode #view-settings{
+  min-height:calc(100vh - 90px); display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:40px 20px 60px; position:relative;
+}
+body.gate-mode #view-settings::before{
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 45% at 18% 8%, rgba(255,90,54,0.16), transparent 60%),
+    radial-gradient(ellipse 55% 40% at 88% 12%, rgba(46,196,182,0.13), transparent 60%),
+    radial-gradient(ellipse 50% 45% at 50% 100%, rgba(232,180,74,0.08), transparent 60%);
+}
+body.gate-mode .gate-hero{
+  display:flex; flex-direction:column; align-items:center; text-align:center; gap:9px; margin-bottom:30px; max-width:480px;
+  animation:heroIn .6s cubic-bezier(.2,.7,.3,1);
+}
+.gate-brand{ display:flex; align-items:center; gap:10px; font-family:var(--font-display); font-weight:700; font-size:26px; letter-spacing:0.5px; margin-bottom:4px; }
+.gate-brand .bars{ display:flex; align-items:flex-end; gap:4px; height:22px; }
+.gate-brand .bars i{ display:block; width:5px; border-radius:2px; background:var(--accent-live); animation:pulse 1.4s ease-in-out infinite; }
+.gate-brand .bars i:nth-child(1){ height:8px; }
+.gate-brand .bars i:nth-child(2){ height:14px; animation-delay:.15s; }
+.gate-brand .bars i:nth-child(3){ height:22px; animation-delay:.3s; background:var(--accent-movies); }
+.gate-brand .bars i:nth-child(4){ height:16px; animation-delay:.45s; background:var(--accent-series); }
+.gate-eyebrow{ font-family:var(--font-display); font-weight:700; font-size:11px; letter-spacing:3px; color:var(--accent-live); }
+.gate-title{ font-family:var(--font-display); font-size:27px; font-weight:700; }
+.gate-sub{ color:var(--text-muted); font-size:13.5px; line-height:1.6; max-width:400px; }
+
+body.gate-mode #settings-row-title{ display:none; }
+body.gate-mode #settings-grid{ grid-template-columns:1fr; max-width:420px; width:100%; }
+body.gate-mode #saved-lists-panel{ display:none; }
+body.gate-mode #add-playlist-panel{
+  background:var(--bg-panel); border:1px solid rgba(255,255,255,0.06); box-shadow:0 20px 50px rgba(0,0,0,0.35);
+  animation:heroIn .6s .08s cubic-bezier(.2,.7,.3,1) both;
+}
+body.gate-mode #add-playlist-title{ font-size:15px; text-align:center; color:var(--text-muted); font-weight:600; letter-spacing:0.5px; text-transform:uppercase; }
+body.gate-mode #add-playlist-hint{ display:none; }
+body.gate-mode .radio-row{ margin-bottom:20px; }
+body.gate-mode #save-playlist-btn{ width:100%; padding:13px; font-size:14.5px; }
 </style>
 </head>
 <body>
@@ -337,6 +423,9 @@ footer.hint-bar b{ color:var(--text-muted); }
   </nav>
   <button class="icon-btn" data-focusable data-tab="search" id="btn-search-tab" title="Buscar" aria-label="Buscar">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+  </button>
+  <button class="icon-btn" data-focusable data-tab="config" id="btn-config-tab" title="Configuración" aria-label="Configuración">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
   </button>
   <div class="clock" id="clock">--:--</div>
 </div>
@@ -411,11 +500,17 @@ footer.hint-bar b{ color:var(--text-muted); }
 
 <!-- SETTINGS / PLAYLISTS -->
 <section class="view" id="view-settings">
-  <div class="row-title">Gestionar listas</div>
-  <div class="settings-grid">
-    <div class="panel">
-      <h3>Agregar lista</h3>
-      <div class="hint">Conecta una lista M3U por URL o un proveedor Xtream Codes (usuario y contraseña).</div>
+  <div class="gate-hero" id="gate-hero">
+    <div class="gate-brand"><span class="bars"><i></i><i></i><i></i><i></i></span>GEO<span style="color:var(--accent-live)">TV</span></div>
+    <div class="gate-eyebrow">BIENVENIDO</div>
+    <h1 class="gate-title" id="gate-title">Inicia sesión para comenzar</h1>
+    <p class="gate-sub" id="gate-sub">Conecta tu lista M3U o tu cuenta Xtream Codes para desbloquear TV en vivo, películas y series.</p>
+  </div>
+  <div class="row-title" id="settings-row-title">Gestionar listas</div>
+  <div class="settings-grid" id="settings-grid">
+    <div class="panel" id="add-playlist-panel">
+      <h3 id="add-playlist-title">Agregar lista</h3>
+      <div class="hint" id="add-playlist-hint">Conecta una lista M3U por URL o un proveedor Xtream Codes (usuario y contraseña).</div>
       <div class="radio-row">
         <button data-focusable class="active" data-src="m3u">Lista M3U</button>
         <button data-focusable data-src="xtream">Xtream Codes</button>
@@ -438,10 +533,88 @@ footer.hint-bar b{ color:var(--text-muted); }
       <div class="progress-bar" id="playlist-progress" style="display:none"><i></i></div>
     </div>
 
-    <div class="panel">
+    <div class="panel" id="saved-lists-panel">
       <h3>Listas guardadas</h3>
       <div class="hint">La lista activa alimenta TV en vivo, Películas y Series. Se guarda en caché local para cargar al instante.</div>
       <div id="playlist-list"></div>
+    </div>
+  </div>
+</section>
+
+<!-- CONFIGURACIÓN -->
+<section class="view" id="view-config">
+  <div class="row-title">Configuración global de reproducción</div>
+  <div class="settings-grid" id="settings-grid-2">
+    <div class="panel" id="playback-panel">
+      <h3>Reproducción</h3>
+      <div class="hint">Se aplica automáticamente al abrir cualquier canal, película o serie (según lo que ofrezca la señal).</div>
+
+      <div class="field">
+        <label>Formato de pantalla</label>
+        <div class="radio-row" id="pref-format-row">
+          <button data-focusable data-val="cover">Pantalla completa</button>
+          <button data-focusable data-val="contain" class="active">Normal</button>
+          <button data-focusable data-val="169">16:9</button>
+          <button data-focusable data-val="43">4:3</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Audio preferido</label>
+        <div class="radio-row" id="pref-audio-row">
+          <button data-focusable data-val="spa" class="active">Español</button>
+          <button data-focusable data-val="por">Portugués</button>
+          <button data-focusable data-val="eng">Inglés</button>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div><label>Subtítulos</label><p class="hint" style="margin-top:2px;">Se activan solos si la señal trae subtítulos.</p></div>
+        <div class="toggle-switch on" data-focusable id="pref-subs-toggle"><div class="knob"></div></div>
+      </div>
+
+      <div class="field">
+        <label>Idioma de subtítulos</label>
+        <div class="radio-row" id="pref-subs-lang-row">
+          <button data-focusable data-val="spa" class="active">Español</button>
+          <button data-focusable data-val="por">Portugués</button>
+          <button data-focusable data-val="eng">Inglés</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Tamaño de subtítulos</label>
+        <div class="radio-row" id="pref-subs-size-row">
+          <button data-focusable data-val="normal" class="active">Normal</button>
+          <button data-focusable data-val="grande">Grande</button>
+          <button data-focusable data-val="pequeno">Pequeño</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Estilo de subtítulos</label>
+        <div class="radio-row" id="pref-subs-style-row">
+          <button data-focusable data-val="normal" class="active" style="font-weight:700;">Aa</button>
+          <button data-focusable data-val="contorno" style="font-weight:700; -webkit-text-stroke:1px currentColor;">Aa</button>
+          <button data-focusable data-val="amarillo" style="font-weight:700; color:#FFD639;">Aa</button>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:0">
+        <label>Proxy de audio (para códecs no compatibles)</label>
+        <p class="hint" style="margin-top:-2px; margin-bottom:8px;">Si un canal/serie se queda mudo por códec de audio no soportado (ej. AC-3/Dolby), reintenta automáticamente a través de este proxy. Déjalo vacío para desactivar.</p>
+        <input type="text" data-focusable id="pref-audio-proxy" placeholder="http://tu-servidor:8088" value="">
+      </div>
+    </div>
+
+    <div class="panel" id="parental-panel">
+      <h3>Controles parentales</h3>
+      <div class="hint">Activados por defecto: ocultan de TV en vivo, Películas, Series y Buscador cualquier título cuya categoría esté marcada como contenido para adultos.</div>
+      <div class="field-row" style="margin-bottom:6px;">
+        <div><label>Controles parentales</label></div>
+        <div class="toggle-switch on" data-focusable id="pref-parental-toggle"><div class="knob"></div></div>
+      </div>
+      <div class="status-msg" id="parental-status">Contenido para adultos oculto.</div>
     </div>
   </div>
 </section>
@@ -477,12 +650,29 @@ footer.hint-bar b{ color:var(--text-muted); }
         <svg id="icon-vol-off" viewBox="0 0 24 24" style="display:none"><path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2 2.5 2.5 1.4-1.4L18 12.5l1.9-1.9-1.4-1.4L16 11.6l-1.9-1.9-1.4 1.4 1.9 1.9-1.9 1.9 1.4 1.4z"/></svg>
       </button>
       <div class="vol-wrap"><div class="vol-bar" id="vol-bar"><div class="vol-fill" id="vol-fill"></div></div></div>
+      <button class="track-pill" data-focusable id="btn-audio" aria-label="Audio">
+        <svg viewBox="0 0 24 24"><path d="M4 6h9a1 1 0 010 2H4a1 1 0 010-2zm0 5h16a1 1 0 010 2H4a1 1 0 010-2zm0 5h9a1 1 0 010 2H4a1 1 0 010-2zm14.5-6.2 2.9 2.9-2.9 2.9-1.1-1.1 1-1H16v-1.6h3.4l-1-1z"/></svg>
+        <span id="btn-audio-label">AUDIO</span>
+      </button>
+      <button class="track-pill" data-focusable id="btn-cc" aria-label="Subtítulos">
+        <svg viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V6a2 2 0 00-2-2zM9.5 15h-3a1.5 1.5 0 01-1.5-1.5v-3A1.5 1.5 0 016.5 9h3v1.6H7v2.8h2.5V15zm8 0h-3a1.5 1.5 0 01-1.5-1.5v-3A1.5 1.5 0 0114.5 9h3v1.6H15v2.8h2.5V15z"/></svg>
+        <span id="btn-cc-label">SUB</span>
+      </button>
+      <button class="track-pill" data-focusable id="btn-quality" aria-label="Calidad">
+        <svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 000-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 00-1.7-1L15 3h-4l-.3 2.4a7.6 7.6 0 00-1.7 1l-2.4-1-2 3.4L6.6 11a7.5 7.5 0 000 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 001.7 1L11 21h4l.3-2.4a7.6 7.6 0 001.7-1l2.4 1 2-3.4-2-1.6zM13 15.5A3.5 3.5 0 1116.5 12 3.5 3.5 0 0113 15.5z"/></svg>
+        <span id="btn-quality-label">AUTO</span>
+      </button>
       <span class="live-pill" id="live-pill" style="display:none"><i></i>EN VIVO</span>
       <div class="ctrl-spacer"></div>
       <button class="ctrl-btn" data-focusable id="btn-fullscreen" aria-label="Pantalla completa">
         <svg viewBox="0 0 24 24"><path d="M4 9V4h5v2H6v3H4zm0 6v5h5v-2H6v-3H4zm16-6V4h-5v2h3v3h2zm0 6v5h-5v-2h3v-3h2z"/></svg>
       </button>
     </div>
+  </div>
+
+  <div class="player-popover" id="player-popover">
+    <div class="pop-title" id="player-popover-title">—</div>
+    <div id="player-popover-list"></div>
   </div>
 </div>
 
@@ -501,6 +691,8 @@ footer.hint-bar b{ color:var(--text-muted); }
 
 const STORE_KEY   = 'geotv_playlists_v1';
 const ACTIVE_KEY  = 'geotv_active_playlist_v1';
+const PARENTAL_KEY= 'geotv_parental_v1';
+const PREFS_KEY   = 'geotv_playback_prefs_v1';
 const CACHE_TTL   = 20 * 60 * 1000; // 20 min
 const BATCH_SIZE  = 48;             // items rendered per virtualization batch
 const RAIL_LIMIT  = 20;             // items shown per live-category rail
@@ -508,8 +700,38 @@ const RAIL_LIMIT  = 20;             // items shown per live-category rail
 let state = {
   playlists: [], activeId: null,
   live: [], movies: [], series: [],
+  rawLive: [], rawMovies: [], rawSeries: [],
   liveCat: 'ALL', moviesCat: 'ALL', seriesCat: 'ALL',
 };
+
+/* ---------------- Parental controls ---------------- */
+// Matches category/title text used by providers to mark adult content.
+const ADULT_RE = /(xxx|\+18|18\+|adult|adulto|adultos|erotic|er[oó]tic|porn|hot\s?tv|hentai)/i;
+function isAdultItem(it){ return ADULT_RE.test(it.group||'') || ADULT_RE.test(it.name||''); }
+function parentalEnabled(){
+  const v = localStorage.getItem(PARENTAL_KEY);
+  return v===null ? true : v==='1'; // ON by default
+}
+function setParentalEnabled(on){ localStorage.setItem(PARENTAL_KEY, on?'1':'0'); }
+function applyParentalFilter(){
+  const on = parentalEnabled();
+  state.live   = on ? state.rawLive.filter(it=>!isAdultItem(it))   : state.rawLive.slice();
+  state.movies = on ? state.rawMovies.filter(it=>!isAdultItem(it)) : state.rawMovies.slice();
+  state.series = on ? state.rawSeries.filter(it=>!isAdultItem(it)) : state.rawSeries.slice();
+}
+function setLibrary(data){
+  state.rawLive = data.live||[]; state.rawMovies = data.movies||[]; state.rawSeries = data.series||[];
+  applyParentalFilter();
+}
+
+/* ---------------- Playback preferences ---------------- */
+const LANG_MAP = { spa:['spa','es','esp','español','spanish'], por:['por','pt','português','portuguese'], eng:['eng','en','english','ingl'] };
+function loadPrefs(){
+  const d = { format:'contain', audioLang:'spa', subsOn:true, subsLang:'spa', subsSize:'normal', subsStyle:'normal', parental:parentalEnabled(), audioProxyUrl:'' };
+  try{ return Object.assign(d, JSON.parse(localStorage.getItem(PREFS_KEY))||{}); }catch(e){ return d; }
+}
+function savePrefs(p){ localStorage.setItem(PREFS_KEY, JSON.stringify(p)); }
+let prefs = loadPrefs();
 
 /* ---------------- persistence ---------------- */
 function loadPlaylists(){
@@ -520,18 +742,86 @@ function savePlaylists(){
   localStorage.setItem(STORE_KEY, JSON.stringify(state.playlists));
   if(state.activeId) localStorage.setItem(ACTIVE_KEY, state.activeId);
 }
-function cacheKey(pl){ return 'geotv_cache_'+pl.id; }
-function getCache(pl){
-  try{
-    const raw = localStorage.getItem(cacheKey(pl));
-    if(!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed;
-  }catch(e){ return null; }
+/* Cache de listas en IndexedDB: localStorage tiene un límite práctico de
+   ~5-10MB, y con 30k+ series/episodios se llena y falla en silencio,
+   forzando a re-descargar y re-procesar TODO cada vez que abres la app.
+   IndexedDB no tiene ese límite práctico (cientos de MB, según el navegador). */
+const IDB_NAME  = 'geotv_db';
+const IDB_STORE = 'lists_cache';
+let idbOpenPromise = null;
+function openIDB(){
+  if(idbOpenPromise) return idbOpenPromise;
+  idbOpenPromise = new Promise((resolve)=>{
+    if(!window.indexedDB){ resolve(null); return; }
+    let req;
+    try{ req = indexedDB.open(IDB_NAME, 1); }catch(e){ resolve(null); return; }
+    req.onupgradeneeded = ()=>{ if(!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE); };
+    req.onsuccess = ()=> resolve(req.result);
+    req.onerror = ()=> resolve(null); // IndexedDB no disponible: se degrada a "sin caché"
+  });
+  return idbOpenPromise;
 }
-function setCache(pl, data){
-  try{ localStorage.setItem(cacheKey(pl), JSON.stringify({ t: Date.now(), data })); }
-  catch(e){ /* storage full: ignore, cache is best-effort */ }
+function idbGet(key){
+  return openIDB().then(db=>{
+    if(!db) return null;
+    return new Promise(resolve=>{
+      try{
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = ()=> resolve(req.result ?? null);
+        req.onerror = ()=> resolve(null);
+      }catch(e){ resolve(null); }
+    });
+  });
+}
+function idbSet(key, value){
+  return openIDB().then(db=>{
+    if(!db) return false;
+    return new Promise(resolve=>{
+      try{
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(value, key);
+        tx.oncomplete = ()=> resolve(true);
+        tx.onerror = ()=> resolve(false);
+      }catch(e){ resolve(false); }
+    });
+  });
+}
+function idbDel(key){
+  return openIDB().then(db=>{
+    if(!db) return false;
+    return new Promise(resolve=>{
+      try{
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(key);
+        tx.oncomplete = ()=> resolve(true);
+        tx.onerror = ()=> resolve(false);
+      }catch(e){ resolve(false); }
+    });
+  });
+}
+function cacheKey(pl){ return 'geotv_cache_'+pl.id; }
+async function getCache(pl){
+  // Migra un caché viejo en localStorage (de versiones anteriores) a IndexedDB
+  // la primera vez que se encuentra, y lo borra de localStorage.
+  try{
+    const legacyRaw = localStorage.getItem(cacheKey(pl));
+    if(legacyRaw){
+      localStorage.removeItem(cacheKey(pl));
+      const legacy = JSON.parse(legacyRaw);
+      await idbSet(cacheKey(pl), legacy);
+      return legacy;
+    }
+  }catch(e){ /* entrada vieja corrupta: ignorar */ }
+  return await idbGet(cacheKey(pl));
+}
+async function setCache(pl, data){
+  await idbSet(cacheKey(pl), { t: Date.now(), data });
+}
+async function deleteCache(pl){
+  if(!pl) return;
+  try{ localStorage.removeItem(cacheKey(pl)); }catch(e){}
+  await idbDel(cacheKey(pl));
 }
 
 /* ---------------- M3U parsing ---------------- */
@@ -551,21 +841,70 @@ function parseM3U(text){
         logo: logoMatch ? logoMatch[1] : '',
         group: groupMatch ? groupMatch[1] : 'General',
       };
+    } else if(/^#EXTVLCOPT:input-slave=/i.test(line) && cur){
+      // Algunos proveedores anotan aquí la URL de un subtítulo "esclavo" (.vtt/.srt)
+      const val = line.split('=').slice(1).join('=').trim();
+      if(val) cur.subUrls = val.split(',').map(s=>s.trim()).filter(Boolean);
     } else if(!line.startsWith('#') && cur){
       cur.url = line; items.push(cur); cur = null;
     }
   }
   return items;
 }
+// Extrae "Nombre del show", temporada, episodio y (si existe) título del
+// episodio desde el nombre del canal M3U. Soporta "S01E02", "1x02", con
+// separadores de espacio/punto/guion.
+const EP_RE_SXXEXX = /^(.*?)[\s._-]+S(\d{1,3})[\s._-]?E(\d{1,4})\b(.*)$/i;
+const EP_RE_NXN    = /^(.*?)[\s._-]+(\d{1,2})x(\d{1,3})\b(.*)$/i;
+function parseEpisodeInfo(rawName){
+  let m = EP_RE_SXXEXX.exec(rawName) || EP_RE_NXN.exec(rawName);
+  if(!m) return null;
+  const show = m[1].trim().replace(/[-–—:|]+$/,'').trim();
+  const title = (m[4]||'').replace(/^[\s._\-:|]+/,'').trim();
+  return { show: show || rawName.trim(), season: parseInt(m[2],10), episode: parseInt(m[3],10), title };
+}
+
 function classifyM3U(items){
-  const live=[], movies=[], series=[];
+  const live=[], movies=[];
+  const showMap = new Map(); // key: grupo+nombre-show -> objeto show agrupado
+
   for(const it of items){
     const g = (it.group||'').toLowerCase();
-    const n = (it.name||'').toLowerCase();
-    if(/serie|series/.test(g) || /s\d{1,2}\s?e\d{1,2}/.test(n)) series.push(it);
-    else if(/pelic|movie|vod|film/.test(g) || /\.(mp4|mkv|avi)$/i.test(it.url||'')) movies.push(it);
-    else live.push(it);
+    const n = it.name||'';
+    const looksLikeSeries = /serie|series/.test(g) || /s\d{1,2}\s?e\d{1,3}\b/i.test(n) || /\b\d{1,2}x\d{1,3}\b/i.test(n);
+    if(looksLikeSeries){
+      const info = parseEpisodeInfo(n);
+      const showName = info ? info.show : n;
+      const key = (it.group||'General')+'\u0000'+showName.toLowerCase();
+      let show = showMap.get(key);
+      if(!show){
+        show = { name: showName, logo: it.logo||'', group: it.group||'General', isM3UGroup:true, seasons:{} };
+        showMap.set(key, show);
+      }
+      if(!show.logo && it.logo) show.logo = it.logo;
+      const seasonKey = String(info ? info.season : 1);
+      if(!show.seasons[seasonKey]) show.seasons[seasonKey] = [];
+      const epNum = info ? info.episode : (show.seasons[seasonKey].length + 1);
+      show.seasons[seasonKey].push({ episode: epNum, title: info ? info.title : '', name: n, url: it.url, logo: it.logo||'', subUrls: it.subUrls||null });
+    } else if(/pelic|movie|vod|film/.test(g) || /\.(mp4|mkv|avi)$/i.test(it.url||'')) {
+      movies.push(it);
+    } else {
+      live.push(it);
+    }
   }
+
+  const series = Array.from(showMap.values()).map(show=>{
+    const sorted = {};
+    let count = 0;
+    Object.keys(show.seasons).sort((a,b)=>Number(a)-Number(b)).forEach(k=>{
+      sorted[k] = show.seasons[k].slice().sort((a,b)=>a.episode-b.episode);
+      count += sorted[k].length;
+    });
+    show.seasons = sorted;
+    show.episodeCount = count;
+    return show;
+  });
+
   return {live, movies, series};
 }
 
@@ -599,8 +938,21 @@ async function loadXtream(pl){
   }));
   return {live, movies, series};
 }
+const FETCH_TIMEOUT_MS = 15000;
+async function fetchWithTimeout(url, opts={}){
+  const ctrl = new AbortController();
+  const t = setTimeout(()=>ctrl.abort(), FETCH_TIMEOUT_MS);
+  try{
+    return await fetch(url, { ...opts, signal: ctrl.signal });
+  }catch(err){
+    if(err.name==='AbortError') throw new Error('Tiempo de espera agotado. Revisa tu conexión o la URL/servidor del proveedor.');
+    throw err;
+  }finally{
+    clearTimeout(t);
+  }
+}
 async function fetchJSON(url){
-  const res = await fetch(url);
+  const res = await fetchWithTimeout(url);
   if(!res.ok) throw new Error('HTTP '+res.status);
   return res.json();
 }
@@ -617,9 +969,9 @@ function setProgress(pct, label, statusEl){
 
 async function connectPlaylist(pl, statusEl, {background=false} = {}){
   // 1) try cache immediately for instant UI (fixes the "lag" on repeat loads)
-  const cached = getCache(pl);
+  const cached = await getCache(pl);
   if(cached && !background){
-    state.live = cached.data.live; state.movies = cached.data.movies; state.series = cached.data.series;
+    setLibrary(cached.data);
     if(statusEl){ statusEl.textContent = `Cargado desde caché: ${state.live.length} canales, ${state.movies.length} películas, ${state.series.length} series.`; statusEl.className='status-msg ok'; }
     renderAll();
     // refresh silently in background if stale
@@ -632,7 +984,7 @@ async function connectPlaylist(pl, statusEl, {background=false} = {}){
     let data;
     if(pl.type === 'm3u'){
       if(statusEl) setProgress(25, 'Descargando lista…', statusEl);
-      const res = await fetch(pl.url);
+      const res = await fetchWithTimeout(pl.url);
       if(!res.ok) throw new Error('No se pudo descargar la lista (HTTP '+res.status+')');
       const text = await res.text();
       if(statusEl) setProgress(60, 'Procesando canales…', statusEl);
@@ -643,9 +995,9 @@ async function connectPlaylist(pl, statusEl, {background=false} = {}){
       data = await loadXtream(pl);
       if(statusEl) setProgress(80, 'Organizando contenido…', statusEl);
     }
-    setCache(pl, data);
+    await setCache(pl, data);
     if(pl.id === state.activeId || !background){
-      state.live = data.live; state.movies = data.movies; state.series = data.series;
+      setLibrary(data);
       renderAll();
     }
     if(statusEl){ setProgress(100, null, statusEl); statusEl.textContent = `Conectado: ${data.live.length} canales, ${data.movies.length} películas, ${data.series.length} series.`; statusEl.className='status-msg ok'; }
@@ -658,23 +1010,24 @@ async function connectPlaylist(pl, statusEl, {background=false} = {}){
     return false;
   }
 }
-async function refreshActivePlaylist(){
+async function refreshActivePlaylist(statusEl){
   const pl = state.playlists.find(p=>p.id===state.activeId);
-  if(!pl){ state.live=[]; state.movies=[]; state.series=[]; renderAll(); return; }
-  await connectPlaylist(pl, null);
+  if(!pl){ state.rawLive=[]; state.rawMovies=[]; state.rawSeries=[]; state.live=[]; state.movies=[]; state.series=[]; renderAll(); return; }
+  await connectPlaylist(pl, statusEl||null);
 }
 
 /* ---------------- UI: tabs ---------------- */
-const views = { live:'view-live', movies:'view-movies', series:'view-series', settings:'view-settings', search:'view-search' };
+const views = { live:'view-live', movies:'view-movies', series:'view-series', settings:'view-settings', search:'view-search', config:'view-config' };
 function switchTab(tab){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
   document.getElementById('btn-search-tab').classList.toggle('active', tab==='search');
+  document.getElementById('btn-config-tab').classList.toggle('active', tab==='config');
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.getElementById(views[tab]).classList.add('active');
   if(tab==='search'){ if(!searchKbBuilt){ buildSearchKeyboard(); } focusables=[]; }
   rebuildFocusables();
 }
-document.querySelectorAll('nav.tabs button, #btn-search-tab').forEach(b=> b.addEventListener('click', ()=>switchTab(b.dataset.tab)) );
+document.querySelectorAll('nav.tabs button, #btn-search-tab, #btn-config-tab').forEach(b=> b.addEventListener('click', ()=>switchTab(b.dataset.tab)) );
 
 /* ---------------- Lazy image loading ---------------- */
 const lazyObserver = new IntersectionObserver((entries)=>{
@@ -755,7 +1108,7 @@ function bindChanTiles(container){
   container.querySelectorAll('.chan-tile').forEach(el=>{
     if(el.dataset.bound) return;
     el.dataset.bound='1';
-    el.addEventListener('click', ()=> playStream({name:el.dataset.name, url:el.dataset.url}, 'TV en vivo'));
+    el.addEventListener('click', ()=> playStream({name:el.dataset.name, url:el.dataset.url}, 'TV en vivo', true));
   });
 }
 
@@ -807,7 +1160,7 @@ function renderLive(){
 /* ---- Movies / Series: virtualized poster grid ---- */
 function movieTileHTML(c, idx){
   const d = (((idx||0)%12)*0.035).toFixed(3);
-  return `<div class="card" data-focusable data-url="${escapeAttr(c.url)}" data-name="${escapeAttr(c.name)}" style="--fx-color:var(--accent-movies); --d:${d}s">
+  return `<div class="card" data-focusable data-idx="${idx}" style="--fx-color:var(--accent-movies); --d:${d}s">
       <div class="thumb ${c.logo?'shimmer':''}" ${c.logo?`data-bg="${escapeAttr(c.logo)}"`:''}>
         ${!c.logo?`<div class="fallback">${escapeHTML(c.name)}</div>`:''}
       </div>
@@ -816,11 +1169,12 @@ function movieTileHTML(c, idx){
 }
 function seriesTileHTML(c, idx){
   const d = (((idx||0)%12)*0.035).toFixed(3);
+  const epLabel = c.isM3UGroup && c.episodeCount ? ` · ${c.episodeCount} ep.` : '';
   return `<div class="card" data-focusable data-idx="${idx}" style="--fx-color:var(--accent-series); --d:${d}s">
       <div class="thumb ${c.logo?'shimmer':''}" ${c.logo?`data-bg="${escapeAttr(c.logo)}"`:''}>
         ${!c.logo?`<div class="fallback">${escapeHTML(c.name)}</div>`:''}
       </div>
-      <div class="meta"><div class="name">${escapeHTML(c.name)}</div><div class="sub">${escapeHTML(c.group||'')}</div></div>
+      <div class="meta"><div class="name">${escapeHTML(c.name)}</div><div class="sub">${escapeHTML(c.group||'')}${epLabel}</div></div>
     </div>`;
 }
 function searchTileHTML(c, idx){
@@ -869,9 +1223,9 @@ function renderMovies(){
   const grid = document.getElementById('movies-grid');
   const sentinel = document.getElementById('movies-sentinel');
   renderVirtualGrid(grid, sentinel, filtered, movieTileHTML, (g)=>{
-    g.querySelectorAll('.card[data-url]').forEach(el=>{
+    g.querySelectorAll('.card[data-idx]').forEach(el=>{
       if(el.dataset.bound) return; el.dataset.bound='1';
-      el.addEventListener('click', ()=> playStream({name:el.dataset.name, url:el.dataset.url}, 'Película'));
+      el.addEventListener('click', ()=> playStream(filtered[+el.dataset.idx], 'Película', false));
     });
   });
 }
@@ -915,7 +1269,25 @@ function emptyStateHTML(kind){
   </div>`;
 }
 
-function renderAll(){ renderLive(); renderMovies(); renderSeries(); renderPlaylistPanel(); rebuildFocusables(); }
+function renderAll(){ renderLive(); renderMovies(); renderSeries(); renderPlaylistPanel(); rebuildFocusables(); applyGateMode(); }
+
+/* "Sign-in" gate: with zero lists connected, the Listas screen fills the whole
+   viewport styled like a login screen instead of the normal tabbed app. The
+   moment a list connects successfully, it unlocks into the real app. */
+function applyGateMode(){
+  const gate = state.playlists.length === 0;
+  const wasGate = document.body.classList.contains('gate-mode');
+  document.body.classList.toggle('gate-mode', gate);
+  if(gate){
+    if(document.getElementById('add-playlist-title')) document.getElementById('add-playlist-title').textContent = 'Iniciar sesión';
+    if(document.getElementById('save-playlist-btn')) document.getElementById('save-playlist-btn').textContent = 'Iniciar sesión';
+    switchTab('settings');
+  } else {
+    if(document.getElementById('add-playlist-title')) document.getElementById('add-playlist-title').textContent = 'Agregar lista';
+    if(document.getElementById('save-playlist-btn')) document.getElementById('save-playlist-btn').textContent = 'Guardar y conectar';
+    if(wasGate){ showToast('✅ ¡Listo! Bienvenido a GeoTV'); switchTab('live'); }
+  }
+}
 
 /* debounced search */
 function debounce(fn, ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms); }; }
@@ -958,7 +1330,7 @@ async function openSeries(item){
           el.addEventListener('click', ()=>{
             const ep = eps.find(e=>String(e.id)===el.dataset.eid);
             const url = `${xtBase(pl)}/series/${pl.user}/${pl.pass}/${ep.id}.${ep.container_extension||'mp4'}`;
-            playStream({name: ep.title || item.name, url}, item.name);
+            playStream({name: ep.title || item.name, url}, item.name, false);
           });
         });
         rebuildFocusables();
@@ -968,12 +1340,34 @@ async function openSeries(item){
       epsEl.innerHTML = `<div class="status-msg error">Error al cargar episodios: ${err.message}</div>`;
       rebuildFocusables();
     }
+  } else if(item.isM3UGroup){
+    // Show agrupado desde M3U: temporadas/episodios ya están en memoria, sin red.
+    const seasons = Object.keys(item.seasons||{});
+    let activeSeason = seasons[0];
+    function renderSeason(){
+      seasonsEl.innerHTML = seasons.map(s=>`<button data-focusable class="${s===activeSeason?'active':''}" data-season="${s}">Temporada ${s}</button>`).join('');
+      seasonsEl.querySelectorAll('button').forEach(b=>b.addEventListener('click', ()=>{ activeSeason=b.dataset.season; renderSeason(); }));
+      const eps = item.seasons[activeSeason] || [];
+      epsEl.innerHTML = eps.map(ep=>`
+        <div class="ep-item" data-focusable data-ep="${ep.episode}">
+          <div class="ep-num">${String(ep.episode).padStart(2,'0')}</div>
+          <div><div class="ep-name">${escapeHTML(ep.title || ('Episodio '+ep.episode))}</div><div class="ep-sub">${escapeHTML(item.name)} · Temporada ${activeSeason}</div></div>
+        </div>`).join('') || '<div class="status-msg">Sin episodios en esta temporada.</div>';
+      epsEl.querySelectorAll('.ep-item').forEach(el=>{
+        el.addEventListener('click', ()=>{
+          const ep = eps.find(e=>String(e.episode)===el.dataset.ep);
+          playStream({name: ep.title ? `${item.name} - ${ep.title}` : ep.name, url: ep.url, subUrls: ep.subUrls}, item.name, false);
+        });
+      });
+      rebuildFocusables();
+    }
+    renderSeason();
   } else {
     epsEl.innerHTML = `<div class="ep-item" data-focusable data-eid="single">
         <div class="ep-num">▶</div>
         <div><div class="ep-name">Reproducir</div><div class="ep-sub">${escapeHTML(item.name)}</div></div>
       </div>`;
-    epsEl.querySelector('.ep-item').addEventListener('click', ()=>playStream(item, 'Serie'));
+    epsEl.querySelector('.ep-item').addEventListener('click', ()=>playStream(item, 'Serie', false));
     rebuildFocusables();
   }
 }
@@ -981,7 +1375,119 @@ document.getElementById('series-detail-back').addEventListener('click', ()=>{ sw
 
 /* ---------------- Player ---------------- */
 let hlsInstance = null;
-function playStream(item, subtitle){
+
+function applyPlaybackFormat(video){
+  video.style.aspectRatio = '';
+  if(prefs.format==='cover'){ video.style.objectFit='cover'; }
+  else if(prefs.format==='169'){ video.style.objectFit='contain'; video.style.aspectRatio='16/9'; }
+  else if(prefs.format==='43'){ video.style.objectFit='contain'; video.style.aspectRatio='4/3'; }
+  else { video.style.objectFit='contain'; }
+}
+function requestPlayerFullscreen(){
+  const overlay = document.getElementById('player-overlay');
+  if(document.fullscreenElement) return;
+  try{
+    const req = overlay.requestFullscreen ? overlay.requestFullscreen() : (overlay.webkitRequestFullscreen ? overlay.webkitRequestFullscreen() : null);
+    if(req && req.catch) req.catch(()=>{});
+  }catch(e){}
+}
+function langKeyFor(lang){
+  lang = (lang||'').toLowerCase();
+  for(const k in LANG_MAP){ if(LANG_MAP[k].some(v=> lang.startsWith(v) || lang.includes(v))) return k; }
+  return null;
+}
+/* Capa unificada de pistas: hls.js expone audioTracks/subtitleTracks propios;
+   la reproducción directa (<video src>, para .mp4/.mkv/.avi) usa las APIs
+   nativas video.audioTracks / video.textTracks. Estas funciones abstraen
+   ambos casos para que los botones de AUDIO/SUB funcionen en cualquier caso
+   donde el navegador o el contenedor expongan más de una pista.
+   Nota: video.audioTracks (cambiar de pista de audio embebida) solo lo
+   soportan de forma fiable Safari y algunos navegadores basados en Chromium;
+   no es estándar en todos los navegadores. Los subtítulos añadidos vía
+   <track> deben estar en formato WebVTT (.vtt) para renderizarse: .srt no
+   se muestra de forma nativa en el navegador. */
+function listAudioTracks(video){
+  if(hlsInstance) return (hlsInstance.audioTracks||[]).map((t,i)=>({ i, label: (t.name||t.lang||('Pista '+(i+1))).toString() }));
+  if(video.audioTracks) return Array.from(video.audioTracks).map((t,i)=>({ i, label: (t.label||t.language||('Pista '+(i+1))).toString() }));
+  return [];
+}
+function currentAudioIndex(video){
+  if(hlsInstance) return hlsInstance.audioTrack;
+  if(video.audioTracks){ for(let i=0;i<video.audioTracks.length;i++) if(video.audioTracks[i].enabled) return i; }
+  return -1;
+}
+function setAudioTrack(video, i){
+  if(hlsInstance){ hlsInstance.audioTrack = i; return; }
+  if(video.audioTracks){ for(let j=0;j<video.audioTracks.length;j++) video.audioTracks[j].enabled = (j===i); }
+}
+function listSubtitleTracks(video){
+  if(hlsInstance) return (hlsInstance.subtitleTracks||[]).map((t,i)=>({ i, label: (t.name||t.lang||('Pista '+(i+1))).toString() }));
+  return Array.from(video.textTracks||[]).map((t,i)=>({ i, label: (t.label||t.language||('Pista '+(i+1))).toString() }));
+}
+function currentSubtitleIndex(video){
+  if(hlsInstance) return hlsInstance.subtitleTrack;
+  const tt = video.textTracks||[];
+  for(let i=0;i<tt.length;i++) if(tt[i].mode==='showing') return i;
+  return -1;
+}
+function setSubtitleTrack(video, i){
+  if(hlsInstance){ hlsInstance.subtitleDisplay = i!==-1; hlsInstance.subtitleTrack = i; return; }
+  const tt = video.textTracks||[];
+  for(let j=0;j<tt.length;j++) tt[j].mode = (j===i) ? 'showing' : 'disabled';
+}
+function autoSelectAudio(){
+  const video = document.getElementById('player-video');
+  const tracks = listAudioTracks(video);
+  if(tracks.length<2) return;
+  const rawTracks = hlsInstance ? hlsInstance.audioTracks : Array.from(video.audioTracks||[]);
+  const idx = rawTracks.findIndex(t=> langKeyFor(t.lang||t.language)===prefs.audioLang);
+  if(idx>=0) setAudioTrack(video, idx);
+}
+function autoSelectSubtitle(){
+  const video = document.getElementById('player-video');
+  const tracks = listSubtitleTracks(video);
+  if(!prefs.subsOn || tracks.length===0){ setSubtitleTrack(video, -1); return; }
+  const rawTracks = hlsInstance ? hlsInstance.subtitleTracks : Array.from(video.textTracks||[]);
+  const idx = rawTracks.findIndex(t=> langKeyFor(t.lang||t.language)===prefs.subsLang);
+  setSubtitleTrack(video, idx>=0 ? idx : 0);
+}
+function updateTrackButtons(){
+  const video = document.getElementById('player-video');
+  const audioBtn = document.getElementById('btn-audio'), audioLabel = document.getElementById('btn-audio-label');
+  const ccBtn = document.getElementById('btn-cc'), ccLabel = document.getElementById('btn-cc-label');
+  const qBtn = document.getElementById('btn-quality'), qLabel = document.getElementById('btn-quality-label');
+
+  const aTracks = listAudioTracks(video);
+  audioBtn.classList.toggle('disabled', aTracks.length<2);
+  const curAI = currentAudioIndex(video);
+  const curA = aTracks.find(t=>t.i===curAI);
+  audioLabel.textContent = curA ? curA.label.slice(0,3).toUpperCase() : 'AUDIO';
+
+  const sTracks = listSubtitleTracks(video);
+  ccBtn.classList.toggle('disabled', sTracks.length===0);
+  const subsOn = currentSubtitleIndex(video)!==-1;
+  ccBtn.classList.toggle('set', subsOn);
+  ccLabel.textContent = 'SUB';
+
+  const levels = hlsInstance ? (hlsInstance.levels||[]) : [];
+  qBtn.classList.toggle('disabled', levels.length<2);
+  if(!hlsInstance){ qLabel.textContent='AUTO'; rebuildFocusables(); return; }
+  const isAuto = hlsInstance.currentLevel===-1;
+  qBtn.classList.toggle('set', !isAuto);
+  if(isAuto){ qLabel.textContent='AUTO'; }
+  else { const lv = levels[hlsInstance.currentLevel]; qLabel.textContent = lv && lv.height ? lv.height+'p' : 'HD'; }
+  rebuildFocusables();
+}
+
+function playStream(item, subtitle, isLiveContent){
+  window.currentStreamIsLive = !!isLiveContent;
+  // Solo reiniciamos estas banderas si esta reproducción NO es el propio
+  // reintento vía proxy (para no perder el rastro de que ya se intentó
+  // y terminar en un bucle infinito de reintentos).
+  if(!item.__isProxyRetry){
+    window.__audioCodecFallbackTried = false;
+    window.__audioProxyTried = false;
+  }
   const overlay = document.getElementById('player-overlay');
   const video = document.getElementById('player-video');
   const status = document.getElementById('player-status');
@@ -991,11 +1497,20 @@ function playStream(item, subtitle){
   overlay.classList.remove('controls-hidden');
   document.getElementById('buffer-dot').classList.remove('show');
   status.style.display='flex'; status.innerHTML = '<div class="spinner"></div><div>Conectando con la señal…</div>';
+  closePopover();
+  ['btn-audio','btn-cc','btn-quality'].forEach(id=>{ const el=document.getElementById(id); el.classList.add('disabled'); el.classList.remove('set'); });
+  applyPlaybackFormat(video);
+  video.classList.remove('subs-normal','subs-grande','subs-pequeno');
+  video.classList.add('subs-'+(prefs.subsSize||'normal'));
+  video.classList.remove('style-normal','style-contorno','style-amarillo');
+  video.classList.add('style-'+(prefs.subsStyle||'normal'));
   rebuildFocusables();
   if(window.playerShowControls) window.playerShowControls();
+  requestPlayerFullscreen();
 
   if(hlsInstance){ hlsInstance.destroy(); hlsInstance=null; }
   video.pause(); video.removeAttribute('src'); video.load();
+  video.querySelectorAll('track').forEach(t=>t.remove());
 
   const url = item.url;
   const isHls = /\.m3u8($|\?)/i.test(url) || !/\.(mp4|mkv|avi|ts)($|\?)/i.test(url);
@@ -1007,23 +1522,182 @@ function playStream(item, subtitle){
     hlsInstance = new Hls({ maxBufferLength: 30 });
     hlsInstance.loadSource(url);
     hlsInstance.attachMedia(video);
-    hlsInstance.on(Hls.Events.MANIFEST_PARSED, ()=>{ video.play().catch(()=>{}); });
+    hlsInstance.on(Hls.Events.MANIFEST_PARSED, ()=>{ video.play().catch(()=>{}); updateTrackButtons(); });
+    hlsInstance.on(Hls.Events.AUDIO_TRACKS_UPDATED, ()=>{ autoSelectAudio(); updateTrackButtons(); });
+    hlsInstance.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, ()=>{ autoSelectSubtitle(); updateTrackButtons(); });
+    hlsInstance.on(Hls.Events.LEVEL_SWITCHED, ()=> updateTrackButtons());
     hlsInstance.on(Hls.Events.ERROR, (evt,data)=>{
+      // Códec de audio no soportado por el navegador (típico: AC-3 / E-AC-3
+      // "Dolby Digital" en canales/series multi-idioma). MSE en Chrome y
+      // Firefox no puede decodificarlo: el video sigue pero el audio queda
+      // mudo sin avisar. Intentamos cambiar a otra pista de audio del mismo
+      // stream (otro idioma/rendición) por si esa sí trae un códec compatible
+      // (AAC); si no hay otra, mostramos el motivo real en vez de dejarlo en silencio.
+      const audioCodecIssue = data.details==='bufferAddCodecError' || data.details==='bufferIncompatibleCodecsError' || (data.details==='bufferAppendError' && (data.mimeType||'').includes('audio'));
+      if(audioCodecIssue){
+        const tracks = hlsInstance.audioTracks||[];
+        const curr = hlsInstance.audioTrack;
+        const next = tracks.findIndex((t,i)=> i!==curr);
+        if(next>=0 && !window.__audioCodecFallbackTried){
+          window.__audioCodecFallbackTried = true;
+          hlsInstance.audioTrack = next;
+          showToast('Este idioma usa un códec de audio no compatible, probando otra pista…');
+          return;
+        }
+        // Ya no hay otra pista nativa que probar. Si el usuario configuró
+        // un proxy de transcodificación de audio, reintentamos la MISMA
+        // señal pero pidiéndola a través del proxy (que convierte AC-3/
+        // E-AC-3 a AAC al vuelo). Solo se intenta una vez por reproducción
+        // para no entrar en bucle si el proxy también falla.
+        const proxied = toAudioProxyUrl(item.url);
+        if(proxied && !window.__audioProxyTried){
+          window.__audioProxyTried = true;
+          showToast('Códec de audio no compatible, transcodificando vía proxy…');
+          playStream(Object.assign({}, item, { url: proxied, __isProxyRetry: true }), subtitle, isLiveContent);
+          return;
+        }
+        status.innerHTML = '<div style="color:var(--danger)">El audio de esta señal usa un códec no compatible con este navegador (posible AC-3/Dolby). '
+          + (proxied ? 'El proxy configurado tampoco pudo procesarlo.' : 'Configura un proxy de audio en Ajustes > Reproducción, o prueba en Safari/Edge.')
+          + '</div>';
+        status.style.display='flex';
+        return;
+      }
       if(data.fatal){ status.innerHTML = '<div style="color:var(--danger)">Error de transmisión: '+data.type+'</div>'; status.style.display='flex'; }
     });
   } else {
+    // Reproducción directa (mp4/mkv/avi): si el contenido trae subtítulos
+    // "esclavos" (.vtt), se agregan como <track> para poder activarlos.
+    // Nota: solo se renderizan si están en formato WebVTT; .srt no se
+    // muestra de forma nativa en el navegador.
+    (item.subUrls||[]).forEach((subUrl, i)=>{
+      if(!/\.vtt($|\?)/i.test(subUrl)) return;
+      const track = document.createElement('track');
+      track.kind = 'subtitles';
+      track.src = subUrl;
+      track.label = `Subtítulo ${i+1}`;
+      track.default = false;
+      video.appendChild(track);
+    });
     video.src = url; video.play().catch(()=>{});
+    // Las pistas de subtítulos nativas se pueblan de forma asíncrona; se
+    // refrescan los botones y se aplica el idioma preferido cuando aparecen.
+    // Nota: NO forzamos el idioma preferido aquí (video.audioTracks para
+    // elegir pista embebida no es confiable en todos los navegadores y
+    // reasignarla puede pisar la selección que el propio navegador ya hizo).
+    // Pero SÍ nos aseguramos de que quede al menos una pista habilitada:
+    // algunos contenedores (mkv con varias pistas de audio, p.ej. distintos
+    // idiomas) llegan al navegador sin ninguna pista "enabled" por defecto,
+    // y eso deja el video mudo sin ningún aviso ni forma obvia de arreglarlo
+    // para el usuario. Si detectamos ese caso, activamos una: primero la que
+    // coincida con el idioma preferido, si no la primera disponible.
+    const ensureAudioEnabled = ()=>{
+      const at = video.audioTracks;
+      if(!at || at.length===0) return;
+      for(let i=0;i<at.length;i++) if(at[i].enabled) return; // ya hay una activa, no tocar
+      let idx = -1;
+      for(let i=0;i<at.length;i++){ if(langKeyFor(at[i].language)===prefs.audioLang){ idx=i; break; } }
+      if(idx<0) idx = 0;
+      at[idx].enabled = true;
+      updateTrackButtons();
+    };
+    const refresh = ()=>{ autoSelectSubtitle(); ensureAudioEnabled(); updateTrackButtons(); };
+    video.addEventListener('loadedmetadata', refresh, {once:true});
+    if(video.textTracks) video.textTracks.onaddtrack = refresh;
+    if(video.audioTracks) video.audioTracks.onaddtrack = ensureAudioEnabled;
   }
 }
 function closePlayer(){
   const overlay = document.getElementById('player-overlay');
   const video = document.getElementById('player-video');
   overlay.classList.remove('active');
+  closePopover();
+  if(document.fullscreenElement){ try{ document.exitFullscreen(); }catch(e){} }
   if(hlsInstance){ hlsInstance.destroy(); hlsInstance=null; }
   video.pause(); video.removeAttribute('src'); video.load();
   rebuildFocusables();
 }
 document.getElementById('player-back').addEventListener('click', closePlayer);
+
+/* ---------------- Player popover: audio / subtitles / quality menus ---------------- */
+let popoverKind = null;
+function closePopover(){
+  const pop = document.getElementById('player-popover');
+  if(pop) pop.classList.remove('show');
+  popoverKind = null;
+}
+function popoverOptionsHTML(opts){
+  return opts.map((o,i)=>`<button class="pop-opt ${o.active?'active':''}" data-focusable data-pop-idx="${i}">${escapeHTML(o.label)}<span class="chk">✓</span></button>`).join('');
+}
+function renderPopoverContent(kind){
+  const video = document.getElementById('player-video');
+  const title = document.getElementById('player-popover-title');
+  const list = document.getElementById('player-popover-list');
+  let opts = [];
+  if(kind==='audio'){
+    title.textContent = 'Audio';
+    const curAI = currentAudioIndex(video);
+    opts = listAudioTracks(video).map(t=>({
+      label: t.label,
+      active: t.i===curAI,
+      act: ()=> setAudioTrack(video, t.i)
+    }));
+  } else if(kind==='subs'){
+    title.textContent = 'Subtítulos';
+    const curSI = currentSubtitleIndex(video);
+    opts = [{
+      label:'Desactivados',
+      active: curSI===-1,
+      act: ()=>{ setSubtitleTrack(video, -1); prefs.subsOn=false; savePrefs(prefs); const t=document.getElementById('pref-subs-toggle'); if(t) t.classList.remove('on'); }
+    }].concat(listSubtitleTracks(video).map(t=>({
+      label: t.label,
+      active: t.i===curSI,
+      act: ()=>{
+        setSubtitleTrack(video, t.i);
+        prefs.subsOn = true;
+        const rawTracks = hlsInstance ? hlsInstance.subtitleTracks : Array.from(video.textTracks||[]);
+        const raw = rawTracks[t.i];
+        const lk = raw && langKeyFor(raw.lang||raw.language);
+        if(lk) prefs.subsLang = lk;
+        savePrefs(prefs);
+        const tg=document.getElementById('pref-subs-toggle'); if(tg) tg.classList.add('on');
+      }
+    })));
+  } else if(kind==='quality'){
+    title.textContent = 'Calidad';
+    const levels = (hlsInstance?.levels||[]).map((lv,i)=>({ i, height: lv.height||0 })).sort((a,b)=> b.height-a.height);
+    opts = [{
+      label:'Auto', active: !hlsInstance || hlsInstance.currentLevel===-1, act: ()=>{ hlsInstance.currentLevel = -1; }
+    }].concat(levels.map(lv=>({
+      label: lv.height ? lv.height+'p' : 'Calidad',
+      active: hlsInstance && hlsInstance.currentLevel===lv.i,
+      act: ()=>{ hlsInstance.currentLevel = lv.i; }
+    })));
+  }
+  list.innerHTML = popoverOptionsHTML(opts);
+  list.querySelectorAll('[data-pop-idx]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const o = opts[+btn.dataset.popIdx];
+      if(o && o.act) o.act();
+      closePopover();
+      updateTrackButtons();
+    });
+  });
+}
+function openPopover(kind){
+  const video = document.getElementById('player-video');
+  const hasOptions = kind==='quality' ? (hlsInstance && (hlsInstance.levels||[]).length>1) : (kind==='audio' ? listAudioTracks(video).length>1 : listSubtitleTracks(video).length>0);
+  if(!hasOptions){
+    const msg = kind==='audio' ? 'Este contenido no tiene otras pistas de audio disponibles.' : kind==='subs' ? 'Este contenido no tiene subtítulos disponibles.' : 'Este contenido no tiene otras calidades disponibles.';
+    showToast(msg);
+    return;
+  }
+  if(popoverKind===kind){ closePopover(); rebuildFocusables(); return; }
+  popoverKind = kind;
+  renderPopoverContent(kind);
+  document.getElementById('player-popover').classList.add('show');
+  if(window.playerShowControls) window.playerShowControls();
+  rebuildFocusables();
+}
 
 /* ---------------- Settings panel ---------------- */
 document.querySelectorAll('.radio-row button[data-src]').forEach(btn=>{
@@ -1063,6 +1737,76 @@ document.getElementById('save-playlist-btn').addEventListener('click', async ()=
   }
 });
 
+/* ---------------- Playback preference controls (Settings) ---------------- */
+function wireRadioRow(id, prefKey){
+  const row = document.getElementById(id);
+  if(!row) return;
+  row.querySelectorAll('button[data-val]').forEach(btn=>{
+    if(prefs[prefKey]===btn.dataset.val) btn.classList.add('active'); else btn.classList.remove('active');
+    btn.addEventListener('click', ()=>{
+      row.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      prefs[prefKey] = btn.dataset.val;
+      savePrefs(prefs);
+    });
+  });
+}
+function wireToggle(id, prefKey, onChange){
+  const el = document.getElementById(id);
+  if(!el) return;
+  const sync = ()=> el.classList.toggle('on', !!prefs[prefKey]);
+  sync();
+  el.addEventListener('click', ()=>{
+    prefs[prefKey] = !prefs[prefKey];
+    savePrefs(prefs);
+    sync();
+    if(onChange) onChange(prefs[prefKey]);
+  });
+}
+wireRadioRow('pref-format-row', 'format');
+wireRadioRow('pref-audio-row', 'audioLang');
+wireRadioRow('pref-subs-lang-row', 'subsLang');
+wireRadioRow('pref-subs-size-row', 'subsSize');
+wireRadioRow('pref-subs-style-row', 'subsStyle');
+const audioProxyInput = document.getElementById('pref-audio-proxy');
+if(audioProxyInput){
+  audioProxyInput.value = prefs.audioProxyUrl || '';
+  audioProxyInput.addEventListener('change', ()=>{
+    prefs.audioProxyUrl = audioProxyInput.value.trim().replace(/\/+$/,'');
+    savePrefs(prefs);
+  });
+}
+/* Construye la URL para pedir el stream a través del proxy de
+   transcodificación de audio (ver audio-transcode-proxy.js), que
+   convierte AC-3/E-AC-3 a AAC al vuelo sin recodificar el video. */
+function toAudioProxyUrl(originalUrl){
+  const base = prefs.audioProxyUrl;
+  if(!base) return null;
+  return base + '/hls?src=' + encodeURIComponent(originalUrl);
+}
+wireToggle('pref-subs-toggle', 'subsOn');
+
+const parentalStatusEl = document.getElementById('parental-status');
+function syncParentalStatus(){
+  if(parentalStatusEl) parentalStatusEl.textContent = parentalEnabled() ? 'Contenido para adultos oculto.' : 'Contenido para adultos visible.';
+}
+(function(){
+  const el = document.getElementById('pref-parental-toggle');
+  if(!el) return;
+  el.classList.toggle('on', parentalEnabled());
+  syncParentalStatus();
+  el.addEventListener('click', ()=>{
+    const next = !parentalEnabled();
+    setParentalEnabled(next);
+    prefs.parental = next;
+    savePrefs(prefs);
+    el.classList.toggle('on', next);
+    syncParentalStatus();
+    applyParentalFilter();
+    renderAll();
+  });
+})();
+
 function renderPlaylistPanel(){
   const el = document.getElementById('playlist-list');
   if(state.playlists.length===0){ el.innerHTML = '<div class="hint">Todavía no agregaste ninguna lista.</div>'; return; }
@@ -1081,13 +1825,13 @@ function renderPlaylistPanel(){
   }));
   el.querySelectorAll('[data-act="refresh"]').forEach(b=>b.addEventListener('click', async ()=>{
     const pl = state.playlists.find(p=>p.id===b.dataset.id);
-    localStorage.removeItem(cacheKey(pl));
+    await deleteCache(pl);
     if(pl.id===state.activeId) await connectPlaylist(pl, document.getElementById('playlist-status'));
     renderPlaylistPanel(); rebuildFocusables();
   }));
   el.querySelectorAll('[data-act="del"]').forEach(b=>b.addEventListener('click', async ()=>{
     const pl = state.playlists.find(p=>p.id===b.dataset.id);
-    if(pl) localStorage.removeItem(cacheKey(pl));
+    if(pl) await deleteCache(pl);
     state.playlists = state.playlists.filter(p=>p.id!==b.dataset.id);
     if(state.activeId===b.dataset.id){ state.activeId = state.playlists[0]?.id || null; }
     savePlaylists();
@@ -1182,7 +1926,7 @@ function renderSearchResults(){
     el.addEventListener('click', ()=>{
       const item = filtered[+el.dataset.searchIdx];
       if(item._type==='series') openSeries(item);
-      else playStream(item, item._type==='live' ? 'TV en vivo' : 'Película');
+      else playStream(item, item._type==='live' ? 'TV en vivo' : 'Película', item._type==='live');
     });
   });
   rebuildFocusables();
@@ -1226,7 +1970,10 @@ document.addEventListener('keydown', (e)=>{
     const m = Math.floor(s/60), sec = Math.floor(s%60);
     return `${m}:${String(sec).padStart(2,'0')}`;
   }
-  function isLive(){ return !isFinite(video.duration) || video.duration===0; }
+  function isLive(){
+    if(window.currentStreamIsLive!==undefined) return !!window.currentStreamIsLive;
+    return !isFinite(video.duration) || video.duration===0;
+  }
   function updatePlayIcon(){
     const playing = !video.paused && !video.ended;
     iconPlay.style.display = playing ? 'none' : '';
@@ -1270,8 +2017,12 @@ document.addEventListener('keydown', (e)=>{
   video.addEventListener('canplay', ()=> bufferDot.classList.remove('show'));
 
   btnPlay.addEventListener('click', ()=>{ video.paused ? video.play().catch(()=>{}) : video.pause(); });
-  clickZone.addEventListener('click', ()=>{ showControls(); video.paused ? video.play().catch(()=>{}) : video.pause(); });
+  clickZone.addEventListener('click', ()=>{ closePopover(); showControls(); video.paused ? video.play().catch(()=>{}) : video.pause(); });
   btnMute.addEventListener('click', ()=>{ video.muted = !video.muted; if(!video.muted && video.volume===0) video.volume=1; });
+
+  document.getElementById('btn-audio').addEventListener('click', ()=> openPopover('audio'));
+  document.getElementById('btn-cc').addEventListener('click', ()=> openPopover('subs'));
+  document.getElementById('btn-quality').addEventListener('click', ()=> openPopover('quality'));
 
   let seeking = false;
   function seekTo(clientX){
@@ -1308,7 +2059,7 @@ document.addEventListener('keydown', (e)=>{
     overlay.classList.remove('controls-hidden');
     clearTimeout(hideTimer);
     hideTimer = setTimeout(()=>{
-      if(!video.paused) overlay.classList.add('controls-hidden');
+      if(!video.paused){ overlay.classList.add('controls-hidden'); closePopover(); }
     }, 3200);
   }
   ['mousemove','click','touchstart','keydown'].forEach(ev=> overlay.addEventListener(ev, showControls));
@@ -1369,6 +2120,17 @@ function nearestInDirection(dir){
   return best;
 }
 
+function activateFocused(){
+  const el = focusables[focusedIndex];
+  if(el){ if(el.tagName==='INPUT'){ el.focus(); } else { el.click(); } }
+}
+function goBack(){
+  if(document.getElementById('player-popover').classList.contains('show')){ closePopover(); rebuildFocusables(); return true; }
+  if(document.getElementById('player-overlay').classList.contains('active')){ closePlayer(); return true; }
+  if(document.getElementById('view-series-detail').classList.contains('active')){ switchTab('series'); return true; }
+  return false;
+}
+
 document.addEventListener('keydown', (e)=>{
   const isTypingTextField = focusables[focusedIndex] && focusables[focusedIndex].tagName==='INPUT' && document.activeElement===focusables[focusedIndex];
   if(e.key==='ArrowRight' || e.key==='ArrowLeft' || e.key==='ArrowDown' || e.key==='ArrowUp'){
@@ -1378,12 +2140,10 @@ document.addEventListener('keydown', (e)=>{
     const next = nearestInDirection(dirMap[e.key]);
     if(next>=0) setFocus(next);
   } else if(e.key==='Enter'){
-    const el = focusables[focusedIndex];
-    if(el){ if(el.tagName==='INPUT'){ el.focus(); } else { el.click(); } }
+    activateFocused();
   } else if(e.key==='Backspace' || e.key==='Escape'){
     e.preventDefault();
-    if(document.getElementById('player-overlay').classList.contains('active')){ closePlayer(); }
-    else if(document.getElementById('view-series-detail').classList.contains('active')){ switchTab('series'); }
+    goBack();
   }
 });
 document.addEventListener('click', (e)=>{
@@ -1391,9 +2151,111 @@ document.addEventListener('click', (e)=>{
   if(el){ const idx = focusables.indexOf(el); if(idx>=0) setFocus(idx); if(el.tagName==='INPUT') el.focus(); }
 });
 
+/* ---------------- Gamepad / Xbox controller support ---------------- */
+/* Polls the Gamepad API directly instead of relying on the browser to translate
+   D-pad presses into keyboard events (Edge on Xbox only does that in "Game
+   Controls" mode). This makes the remote-style navigation work regardless of
+   which control mode the console browser is in. */
+const GP_REPEAT_DELAY = 420; // ms held before a direction starts repeating
+const GP_REPEAT_RATE  = 140; // ms between repeats while held
+const GP_DEADZONE = 0.5;
+let gpNextRepeat = { up:0, down:0, left:0, right:0 };
+let gpWasPressed = { a:false, b:false };
+let gpToastTimer = null;
+
+function showToast(msg){
+  let el = document.getElementById('gp-toast');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'gp-toast';
+    el.className = 'gp-toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(gpToastTimer);
+  gpToastTimer = setTimeout(()=> el.classList.remove('show'), 2200);
+}
+window.addEventListener('gamepadconnected', (e)=>{
+  showToast('🎮 Control conectado');
+  console.log('Gamepad connected:', e.gamepad && e.gamepad.id);
+});
+window.addEventListener('gamepaddisconnected', ()=>{
+  showToast('Control desconectado');
+});
+
+function pollGamepad(){
+  let pads = [];
+  try{
+    pads = (navigator.getGamepads ? navigator.getGamepads() : []) || [];
+  }catch(err){
+    // Gamepad API blocked by a Permissions-Policy (e.g. previews inside sandboxed
+    // iframes). Keyboard/D-pad-as-arrow-keys navigation still works fine; we just
+    // stop polling instead of spamming the console with the same SecurityError.
+    console.warn('Gamepad API no disponible en este contexto:', err.message);
+    return;
+  }
+  let gp = null;
+  for(let i=0;i<pads.length;i++){
+    if(pads[i] && pads[i].connected){ gp = pads[i]; break; }
+  }
+  if(!gp){ requestAnimationFrame(pollGamepad); return; }
+
+  const now = performance.now();
+  const axH = gp.axes[0] || 0;
+  const axV = gp.axes[1] || 0;
+
+  const dpadUp    = !!(gp.buttons[12] && gp.buttons[12].pressed) || axV < -GP_DEADZONE;
+  const dpadDown  = !!(gp.buttons[13] && gp.buttons[13].pressed) || axV > GP_DEADZONE;
+  const dpadLeft  = !!(gp.buttons[14] && gp.buttons[14].pressed) || axH < -GP_DEADZONE;
+  const dpadRight = !!(gp.buttons[15] && gp.buttons[15].pressed) || axH > GP_DEADZONE;
+
+  const dirs = { up:dpadUp, down:dpadDown, left:dpadLeft, right:dpadRight };
+  Object.keys(dirs).forEach(dir=>{
+    if(dirs[dir]){
+      if(now >= gpNextRepeat[dir]){
+        const next = nearestInDirection(dir);
+        if(next>=0) setFocus(next);
+        window.playerShowControls && window.playerShowControls();
+        gpNextRepeat[dir] = now + (gpNextRepeat[dir]===0 ? GP_REPEAT_DELAY : GP_REPEAT_RATE);
+      }
+    } else {
+      gpNextRepeat[dir] = 0;
+    }
+  });
+
+  const aPressed = !!(gp.buttons[0] && gp.buttons[0].pressed);
+  const bPressed = !!(gp.buttons[1] && gp.buttons[1].pressed);
+
+  if(aPressed && !gpWasPressed.a){ activateFocused(); window.playerShowControls && window.playerShowControls(); }
+  if(bPressed && !gpWasPressed.b){ goBack(); window.playerShowControls && window.playerShowControls(); }
+
+  gpWasPressed.a = aPressed;
+  gpWasPressed.b = bPressed;
+
+  requestAnimationFrame(pollGamepad);
+}
+requestAnimationFrame(pollGamepad);
+
 /* ---------------- Clock ---------------- */
 function tickClock(){ document.getElementById('clock').textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }
 setInterval(tickClock, 1000*15); tickClock();
+
+/* ---------------- App-wide fullscreen ---------------- */
+let appFsRequested = false;
+function requestAppFullscreen(){
+  try{
+    if(appFsRequested || document.fullscreenElement) return;
+    appFsRequested = true;
+    const el = document.documentElement;
+    const req = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : null);
+    if(req && req.catch){ req.catch(()=>{ appFsRequested=false; }); }
+  }catch(e){
+    appFsRequested = false;
+    console.warn('Fullscreen no disponible en este contexto:', e.message);
+  }
+}
+['click','touchstart','keydown'].forEach(ev=> document.addEventListener(ev, requestAppFullscreen, {passive:true}));
 
 /* ---------------- Boot ---------------- */
 function hideBootSplash(){
@@ -1404,15 +2266,19 @@ function hideBootSplash(){
 }
 (async function boot(){
   const started = Date.now();
-  loadPlaylists();
-  if(state.playlists.length){ await refreshActivePlaylist(); }
-  else { renderAll(); }
-  // keep the splash up briefly so it never flashes on fast cache loads,
-  // but never blocks longer than the real load already took
-  const elapsed = Date.now()-started;
-  setTimeout(hideBootSplash, Math.max(0, 350-elapsed));
+  try{
+    loadPlaylists();
+    if(state.playlists.length){ await refreshActivePlaylist(); }
+    else { renderAll(); }
+  }catch(err){
+    console.error('Error durante el arranque:', err);
+  }finally{
+    // keep the splash up briefly so it never flashes on fast cache loads,
+    // but never blocks longer than the real load already took
+    const elapsed = Date.now()-started;
+    setTimeout(hideBootSplash, Math.max(0, 350-elapsed));
+  }
 })();
 </script>
 </body>
 </html>
-
