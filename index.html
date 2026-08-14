@@ -1499,8 +1499,15 @@ function playStream(item, subtitle, isLiveContent){
   video.pause(); video.removeAttribute('src'); video.load();
   video.querySelectorAll('track').forEach(t=>t.remove());
 
-  const url = item.url;
-  const isHls = /\.m3u8($|\?)/i.test(url) || !/\.(mp4|mkv|avi|ts)($|\?)/i.test(url);
+  const GEOTV_PROXY = "https://geotv-proxy.donniaxel25.workers.dev/proxy";
+  const GEOTV_TOKEN = "geotv-cKp93mXz-nQ7fLwT-2026";
+  function proxied(rawUrl){
+    const p = new URLSearchParams({ url: rawUrl, k: GEOTV_TOKEN });
+    return `${GEOTV_PROXY}?${p.toString()}`;
+  }
+
+  const url = proxied(item.url);
+  const isHls = /\.m3u8($|\?)/i.test(item.url) || !/\.(mp4|mkv|avi|ts)($|\?)/i.test(item.url);
 
   video.oncanplay = ()=>{ status.style.display='none'; };
   video.onerror = ()=>{ status.innerHTML = '<div style="color:var(--danger)">No se pudo reproducir esta señal.</div>'; status.style.display='flex'; };
