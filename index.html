@@ -63,7 +63,7 @@ summary{padding:12px 0;font-size:20px;border-bottom:4px dotted var(--ink);cursor
 <footer id="pie"></footer>
 <dialog id="dlg"><div id="dtx"></div><a id="dwa" class="wa" target="_blank" rel="noopener">Compartir por WhatsApp</a><button id="borrar">Borrar ticket</button><button id="cerrar">Cerrar</button></dialog>
 <script>
-const MENU=[['pastor','Pastor',20,50],['suadero','Suadero',20,50],['ubre','Ubre',20,50],['cecina','Cecina',20,60],['tripa','Tripa',20,50],['chorizo','Chorizo',20,60],['alambre','Alambre',100],['burrito','Burrito',50],['gringa','Gringa',50],['botella','Agua de botella',30],['cerveza','Cerveza',35],['refresco','Refresco',30],['jamaica500','Agua de Jamaica 500 ml',25],['jamaica1l','Agua de Jamaica 1 litro',50]];
+const MENU=[['pastor','Pastor',20,50],['suadero','Suadero',20,50],['ubre','Ubre',20,50],['cecina','Cecina',20,60],['tripa','Tripa',20,60],['chorizo','Chorizo',20,60],['alambre','Alambre',100],['burrito','Burrito',50],['gringa','Gringa',50],['botella','Agua de botella',30],['cerveza','Cerveza',35],['refresco','Refresco',30],['jamaica500','Agua de Jamaica 500 ml',25],['jamaica1l','Agua de Jamaica 1 litro',50]];
 let S={mesa:1,mesas:{},precios:{},tam:5,vendido:0,cuentas:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem('uaha'))||{})}catch(e){}
 if(S.v!=3){S.precios={};S.mesas={};S.v=3}
@@ -75,7 +75,11 @@ const money=n=>'$'+n.toFixed(2);
 const precio=(m,t)=>S.precios[m[0]+t]??(t=='u'?m[2]:m[3]);
 const ped=()=>S.mesas[S.mesa]||(S.mesas[S.mesa]={});
 const sinV=id=>((S.sin||{})[S.mesa]||{})[id];
-function lineas(){return MENU.flatMap(m=>['u','o'].map(t=>{const q=ped()[m[0]+t]||0;return q&&{n:m[1]+(m[3]?(t=='u'?' (unidad)':' (orden)'):''),q,e:m[3]?(sinV(m[0])?', sin verdura':', con verdura'):'',s:q*precio(m,t)}}).filter(Boolean))}
+let sel=[],verd=true;
+const nombres=k=>k.slice(2,-2).split(',').map(id=>MENU.find(m=>m[0]==id)[1]).join(', ');
+function surtidas(){return Object.entries(ped()).filter(([k,q])=>k.startsWith('s:')&&q).map(([k,q])=>({n:'Orden surtida ('+nombres(k)+')',e:k.endsWith('1')?', con verdura':', sin verdura',q,s:q*60}))}
+function surtida(){return '<div class="item"><b><span>Orden surtida</span><i></i><em>$60</em></b><p>Elige 3 tacos diferentes</p>'+MENU.filter(m=>m[3]).map(m=>`<label class="verd"><input type="checkbox" data-sel="${m[0]}" ${sel.includes(m[0])?'checked':''} ${sel.length==3&&!sel.includes(m[0])?'disabled':''}> ${m[1]}</label>`).join('')+`<label class="verd"><input type="checkbox" data-sv ${verd?'checked':''}> <b>Con verdura</b></label><button class="go" id="surt" style="width:100%;margin-top:8px" ${sel.length==3?'':'disabled'}>Agregar orden surtida</button>`+Object.entries(ped()).filter(([k,q])=>k.startsWith('s:')&&q).map(([k,q])=>`<div class="row"><span>${nombres(k)}${k.endsWith('1')?'':' (sin verdura)'}</span><button class="plus" data-k="${k}" data-d="-1">−</button><output>${q}</output><button class="plus go" data-k="${k}" data-d="1">+</button></div>`).join('')+'</div>'}
+function lineas(){return MENU.flatMap(m=>['u','o'].map(t=>{const q=ped()[m[0]+t]||0;return q&&{n:m[1]+(m[3]?(t=='u'?' (unidad)':' (orden)'):''),q,e:m[3]?(sinV(m[0])?', sin verdura':', con verdura'):'',s:q*precio(m,t)}}).filter(Boolean)).concat(surtidas())}
 const total=()=>lineas().reduce((a,l)=>a+l.s,0);
 function fila(m,t,txt){const k=m[0]+t,q=ped()[k]||0;return `<div class="row"><span>${txt} ${money(precio(m,t))}</span><button class="plus" aria-label="Quitar ${m[1]}" data-k="${k}" data-d="-1" ${q?'':'disabled'}>−</button><output>${q}</output><button class="plus go" aria-label="Agregar ${m[1]}" data-k="${k}" data-d="1">+</button></div>`}
 let bi=0;
@@ -94,7 +98,7 @@ function pinta(){
   h+='<div class="tabs">'+[1,2,3,4,'Llevar'].map(n=>`<button data-mesa="${n}" class="${n==S.mesa?'on':''}">${n=='Llevar'?n:'Mesa '+n}${Object.values(S.mesas[n]||{}).some(x=>x)?' •':''}</button>`).join('')+'</div>';
   if(aviso)h+=`<p role="status"><b>${aviso}</b></p>`;
   h+='<h2>Tacos</h2>';
-  MENU.forEach((m,i)=>{if(i==6)h+='<h2>Especialidades</h2>';if(i==9)h+='<h2>Bebidas</h2>';h+=`<div class="item"><b><span>${m[3]?'Orden de ':''}${m[1]}</span><i></i><em>$${precio(m,m[3]?'o':'u')}</em></b>${m[3]?fila(m,'o','Orden')+fila(m,'u','Unidad')+`<label class="verd"><input type="checkbox" data-verd="${m[0]}" ${sinV(m[0])?'':'checked'}> Con verdura</label>`:fila(m,'u','Precio')}</div>`});
+  MENU.forEach((m,i)=>{if(i==6)h+=surtida()+'<h2>Especialidades</h2>';if(i==9)h+='<h2>Bebidas</h2>';h+=`<div class="item"><b><span>${m[3]?'Orden de ':''}${m[1]}</span><i></i><em>$${precio(m,m[3]?'o':'u')}</em></b>${m[3]?fila(m,'o','Orden')+fila(m,'u','Unidad')+`<label class="verd"><input type="checkbox" data-verd="${m[0]}" ${sinV(m[0])?'':'checked'}> Con verdura</label>`:fila(m,'u','Precio')}</div>`});
   h+='<div class="fin">¡Buen provecho!</div><br><button data-v="ajustes">Precios y ventas</button> '+(S.ticket?'<button data-v="ticket">Último ticket</button>':'');
   p=`<button class="go" data-v="cobro" ${total()?'':'disabled'}>Cobrar ${money(total())}</button>`;
  }else if(vista=='cobro'){
@@ -128,7 +132,8 @@ document.addEventListener('click',e=>{
   if(b.textContent=='Borrar todas las ventas'){b.textContent='Toca otra vez para borrar todo';return}
   S.hist=[];S.vendido=0;S.cuentas=0;S.folio=0;delete S.ticket}
  if(d.k){const q=Math.max(0,(ped()[d.k]||0)+ +d.d);ped()[d.k]=q}
- if(d.mesa)S.mesa=d.mesa;
+ if(b.id=='surt'){const k='s:'+MENU.filter(m=>sel.includes(m[0])).map(m=>m[0]).join(',')+'|'+(verd?1:0);ped()[k]=(ped()[k]||0)+1;sel=[];verd=true}
+ if(d.mesa){S.mesa=d.mesa;sel=[];verd=true}
  if(d.v){vista=d.v;recibido='';scrollTo(0,0)}
  if(d.pago)pago=d.pago;
  if(b.id=='pagar'){const t=total();S.vendido+=t;S.cuentas++;S.ticket=['*Taquería Los Giles*',new Date().toLocaleString('es-MX'),S.mesa=='Llevar'?'Para llevar':'Mesa '+S.mesa,'',...lineas().map(l=>`${l.q} x ${l.n}${l.e}: ${money(l.s)}`),'',`*Total: ${money(t)}*`,'Pago en efectivo','¡Gracias por su visita!'].join('\n');(S.hist=S.hist||[]).unshift({n:S.folio=(S.folio??S.cuentas-1)+1,f:new Date().toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'}),m:S.mesa=='Llevar'?'Para llevar':'Mesa '+S.mesa,t,x:S.ticket,l:lineas()});S.hist.length=Math.min(S.hist.length,300);delete S.mesas[S.mesa];delete (S.sin||{})[S.mesa];vista='ticket';recibido='';scrollTo(0,0)}
@@ -138,6 +143,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{
  const t=e.target;
+ if('sv' in t.dataset)verd=t.checked;
+ if(t.dataset.sel){sel=t.checked?[...sel,t.dataset.sel]:sel.filter(x=>x!=t.dataset.sel);document.querySelectorAll('[data-sel]').forEach(c=>c.disabled=sel.length==3&&!c.checked);$('surt').disabled=sel.length!=3}
  if(t.dataset.verd){S.sin=S.sin||{};(S.sin[S.mesa]=S.sin[S.mesa]||{})[t.dataset.verd]=!t.checked;save()}
  if(t.id=='rec'){recibido=t.value;cambio()}
  if(t.id=='tel'){const n=t.value.replace(/\D/g,'');$('wa').href='https://wa.me/'+(n.length==10?'52'+n:'')+'?text='+encodeURIComponent(S.ticket)}
